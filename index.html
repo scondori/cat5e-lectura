@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CAT 5e - Lectura Visual</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .contenedor {
+            max-width: 900px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+            padding: 30px;
+        }
+        
+        h2 {
+            color: #333;
+            margin-bottom: 20px;
+            text-align: center;
+            font-size: 24px;
+        }
+        
+        .controles {
+            background: #667eea;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+        
+        button {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 14px;
+            transition: all 0.3s;
+        }
+        
+        #btnComenzar {
+            background: #00aa00;
+            color: white;
+        }
+        
+        #btnComenzar:hover {
+            background: #00cc00;
+            transform: scale(1.05);
+        }
+        
+        #btnPausar {
+            background: #ffc107;
+            color: #333;
+        }
+        
+        #btnPausar:hover {
+            background: #ffeb3b;
+        }
+        
+        #btnContinuar {
+            background: #00aa00;
+            color: white;
+        }
+        
+        #btnContinuar:hover {
+            background: #00cc00;
+        }
+        
+        #btnDetener {
+            background: #dc3545;
+            color: white;
+        }
+        
+        #btnDetener:hover {
+            background: #ff5555;
+        }
+        
+        .velocidad-control {
+            margin-left: auto;
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            color: white;
+            font-weight: bold;
+        }
+        
+        .velocidad-control input {
+            width: 120px;
+            cursor: pointer;
+        }
+        
+        .texto-lectura {
+            background: #f9f9f9;
+            padding: 25px;
+            border-radius: 8px;
+            font-size: 16px;
+            line-height: 1.9;
+            border: 3px solid #667eea;
+            min-height: 150px;
+            margin-bottom: 20px;
+        }
+        
+        .info {
+            background: #fff3cd;
+            border-left: 4px solid #ff8800;
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+            font-size: 14px;
+        }
+        
+        .progreso {
+            background: #e3f2fd;
+            padding: 10px;
+            border-radius: 5px;
+            text-align: center;
+            font-size: 12px;
+            color: #666;
+        }
+        
+        /* Estilos para palabra resaltada */
+        .palabra-actual {
+            background: #ff0000 !important;
+            color: white !important;
+            padding: 4px 8px !important;
+            border-radius: 4px !important;
+            font-weight: bold !important;
+            font-size: 18px !important;
+            display: inline-block !important;
+            min-width: 50px !important;
+            text-align: center !important;
+        }
+        
+        .palabra-leida {
+            color: #aaa !important;
+        }
+        
+        .palabra-normal {
+            color: #333 !important;
+        }
+    </style>
+</head>
+<body>
+    <div class="contenedor">
+        <h2>📖 CAT 5e - Lectura Visual Interactiva</h2>
+        
+        <div class="controles">
+            <button id="btnComenzar" onclick="comenzar()">▶ LEER</button>
+            <button id="btnPausar" onclick="pausar()" style="display: none;">⏸ PAUSAR</button>
+            <button id="btnContinuar" onclick="continuar()" style="display: none;">▶ CONTINUAR</button>
+            <button id="btnDetener" onclick="detener()" style="display: none;">⏹ DETENER</button>
+            
+            <div class="velocidad-control">
+                <label>Velocidad:</label>
+                <input type="range" id="velocidad" min="100" max="800" step="100" value="300" onchange="cambiarVelocidad()">
+                <span id="velocidadLabel">Normal</span>
+            </div>
+        </div>
+        
+        <div id="textoLectura" class="texto-lectura">
+            CAT 5e (Categoría 5 Mejorada) es un cable de telecomunicaciones de par trenzado no apantallado. Fue diseñado para proporcionar rendimiento mejorado respecto a CAT 5 ofreciendo mayor velocidad y mejor manejo de interferencias electromagnéticas. El 5e significa Enhanced o mejorado. La mejora principal fue la reducción de diafonía entre pares permitiendo transmisiones más rápidas y confiables. Velocidad Máxima: 1 Gigabit por segundo. Distancia Máxima: 100 metros. Composición: 4 pares de 8 conductores de cobre trenzados.
+        </div>
+        
+        <div class="info">
+            <strong>💡 Cómo funciona:</strong> Presiona "LEER" y verás cada palabra resaltada en ROJO. Puedes pausar, continuar o detener. Ajusta la velocidad con el slider.
+        </div>
+        
+        <div class="progreso">
+            <span id="progreso">Listo para leer. Presiona ▶ LEER</span>
+        </div>
+    </div>
+
+    <script>
+        let palabrasArray = [];
+        let indice = 0;
+        let leyendo = false;
+        let pausado = false;
+        let timer = null;
+        let velocidadActual = 300;
+        
+        function inicializar() {
+            const texto = document.getElementById("textoLectura").innerText;
+            palabrasArray = texto.split(/\s+/).filter(p => p.length > 0);
+            console.log("Total de palabras:", palabrasArray.length);
+        }
+        
+        function comenzar() {
+            inicializar();
+            indice = 0;
+            leyendo = true;
+            pausado = false;
+            
+            document.getElementById("btnComenzar").style.display = "none";
+            document.getElementById("btnPausar").style.display = "inline-block";
+            document.getElementById("btnContinuar").style.display = "none";
+            document.getElementById("btnDetener").style.display = "inline-block";
+            
+            siguiente();
+        }
+        
+        function siguiente() {
+            if (!leyendo || pausado) return;
+            
+            if (indice < palabrasArray.length) {
+                actualizarPantalla();
+                indice++;
+                document.getElementById("progreso").innerText = `Palabra ${indice} de ${palabrasArray.length}`;
+                
+                timer = setTimeout(siguiente, velocidadActual);
+            } else {
+                terminar();
+            }
+        }
+        
+        function actualizarPantalla() {
+            let html = "";
+            
+            for (let i = 0; i < palabrasArray.length; i++) {
+                if (i < indice) {
+                    html += '<span class="palabra-leida">' + palabrasArray[i] + '</span> ';
+                } else if (i === indice) {
+                    html += '<span class="palabra-actual">' + palabrasArray[i] + '</span> ';
+                } else {
+                    html += '<span class="palabra-normal">' + palabrasArray[i] + '</span> ';
+                }
+            }
+            
+            document.getElementById("textoLectura").innerHTML = html;
+        }
+        
+        function pausar() {
+            if (leyendo && !pausado) {
+                pausado = true;
+                clearTimeout(timer);
+                
+                document.getElementById("btnComenzar").style.display = "none";
+                document.getElementById("btnPausar").style.display = "none";
+                document.getElementById("btnContinuar").style.display = "inline-block";
+                document.getElementById("btnDetener").style.display = "inline-block";
+                
+                document.getElementById("progreso").innerText = "⏸ Pausado en palabra " + indice + " de " + palabrasArray.length;
+            }
+        }
+        
+        function continuar() {
+            if (pausado) {
+                pausado = false;
+                leyendo = true;
+                
+                document.getElementById("btnComenzar").style.display = "none";
+                document.getElementById("btnPausar").style.display = "inline-block";
+                document.getElementById("btnContinuar").style.display = "none";
+                document.getElementById("btnDetener").style.display = "inline-block";
+                
+                siguiente();
+            }
+        }
+        
+        function detener() {
+            leyendo = false;
+            pausado = false;
+            clearTimeout(timer);
+            indice = 0;
+            
+            document.getElementById("textoLectura").innerHTML = palabrasArray.join(" ");
+            document.getElementById("btnComenzar").style.display = "inline-block";
+            document.getElementById("btnPausar").style.display = "none";
+            document.getElementById("btnContinuar").style.display = "none";
+            document.getElementById("btnDetener").style.display = "none";
+            document.getElementById("progreso").innerText = "Lecto reiniciada. Presiona ▶ LEER";
+        }
+        
+        function terminar() {
+            leyendo = false;
+            document.getElementById("btnComenzar").style.display = "inline-block";
+            document.getElementById("btnPausar").style.display = "none";
+            document.getElementById("btnContinuar").style.display = "none";
+            document.getElementById("btnDetener").style.display = "none";
+            document.getElementById("progreso").innerText = "✅ ¡Lectura completada!";
+        }
+        
+        function cambiarVelocidad() {
+            velocidadActual = parseInt(document.getElementById("velocidad").value);
+            const labels = {
+                100: "Muy rápido",
+                200: "Rápido",
+                300: "Normal",
+                400: "Lento",
+                500: "Muy lento",
+                600: "Extremadamente lento",
+                700: "Super lento",
+                800: "Ultra lento"
+            };
+            document.getElementById("velocidadLabel").innerText = labels[velocidadActual] || "Normal";
+        }
+        
+        cambiarVelocidad();
+    </script>
+</body>
+</html>
